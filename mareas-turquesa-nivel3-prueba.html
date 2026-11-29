@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DuoSpark · El santuario de las mareas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(#031329,#07516a);color:#eaffff;font-family:system-ui;text-align:center}
+main{max-width:650px;margin:auto;padding:14px}
+h1{color:#8cffff;text-shadow:0 0 18px #00cfff}
+canvas{display:block;width:100%;max-width:580px;height:auto;margin:auto;border:2px solid #5de9ff;border-radius:18px;box-shadow:0 0 25px #00bfff44;touch-action:manipulation}
+button{background:#086a88;border:1px solid #80efff;color:white;padding:12px 16px;border-radius:12px;font-size:15px;margin:5px;cursor:pointer}
+button:disabled{opacity:.4}
+#message{min-height:48px;line-height:1.5}
+#help{background:#06384e;border:1px solid #3bcfe0;border-radius:15px;padding:15px;text-align:left;margin:12px 0}
+#help[hidden]{display:none}
+a{color:#a4ffff}
+</style>
+</head>
+<body>
+<main>
+<h1>🌊 El santuario de las mareas</h1>
+<p>Nivel 3 · Los tres símbolos antiguos</p>
+<p id="status"></p>
+<canvas id="scene" width="580" height="570"></canvas>
+<p id="message" aria-live="polite"></p>
+<button id="tide">Cambiar marea</button>
+<button id="restart">Reiniciar</button>
+<button id="tutorial">Cómo jugar</button>
+<section id="help" hidden>
+<strong>Instrucciones</strong>
+<p>Toca una isla conectada por un camino visible para desplazarte.</p>
+<p>Cambia la marea para descubrir otros caminos. Busca la inscripción en las ruinas: te ayudará a deducir el orden de los tres santuarios.</p>
+<p>Cuando actives los tres símbolos en el orden correcto, podrás entrar en el faro.</p>
+</section>
+<p><a href="./mareas-turquesa-menu-cinco-niveles-prueba.html">Volver al menú de niveles</a></p>
+</main>
+<script>
+const canvas=document.getElementById("scene");
+const ctx=canvas.getContext("2d");
+const status=document.getElementById("status");
+const message=document.getElementById("message");
+const nodes=[
+ {x:70,y:445,name:"Inicio",icon:"🏝️"},
+ {x:220,y:445,name:"Ruinas",icon:"🏛️"},
+ {x:100,y:240,name:"Luna",icon:"🌙"},
+ {x:290,y:170,name:"Estrella",icon:"⭐"},
+ {x:465,y:280,name:"Ola",icon:"🌊"},
+ {x:485,y:75,name:"Faro",icon:"🗼"}
+];
+const paths=[
+ {a:0,b:1,t:"baja"},
+ {a:1,b:2,t:"alta"},
+ {a:2,b:3,t:"baja"},
+ {a:3,b:4,t:"alta"},
+ {a:4,b:5,t:"baja"},
+ {a:1,b:4,t:"baja"},
+ {a:2,b:4,t:"alta"},
+ {a:3,b:5,t:"alta"}
+];
+const solution=[2,4,3];
+let pos=0,tide="baja",changes=0,moves=0,progress=0,finished=false;
+let inscription=false;
+function connected(a,b){
+ return paths.some(p=>p.t===tide&&
+ ((p.a===a&&p.b===b)||(p.a===b&&p.b===a)));
+}
+function draw(now){
+ const t=now/1000,high=tide==="alta";
+ const sea=ctx.createLinearGradient(0,0,580,570);
+ sea.addColorStop(0,high?"#058db4":"#034b68");
+ sea.addColorStop(1,high?"#07c0c5":"#087b91");
+ ctx.fillStyle=sea;
+ ctx.fillRect(0,0,580,570);
+ for(let i=0;i<16;i++){
+  ctx.beginPath();
+  for(let x=0;x<=580;x+=10){
+   const y=i*38+Math.sin(x/35+t*1.4+i)*7;
+   if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle="#b5ffff28";
+  ctx.lineWidth=2;
+  ctx.stroke();
+ }
+ paths.forEach(p=>{
+  const a=nodes[p.a],b=nodes[p.b],open=p.t===tide;
+  ctx.beginPath();
+  ctx.setLineDash(open?[]:[8,9]);
+  ctx.moveTo(a.x,a.y);
+  ctx.lineTo(b.x,b.y);
+  ctx.strokeStyle=open?"#d1c49f":"#073d5688";
+  ctx.lineWidth=open?17:5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+ });
+ nodes.forEach((p,i)=>{
+  ctx.save();
+  ctx.translate(p.x,p.y);
+  ctx.beginPath();
+  ctx.ellipse(0,7,47,34,0,0,Math.PI*2);
+  ctx.fillStyle="#173b44";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0,0,43,29,0,0,Math.PI*2);
+  ctx.fillStyle=high?"#428e6a":"#68a975";
+  ctx.fill();
+  ctx.font="29px system-ui";
+  ctx.textAlign="center";
+  ctx.fillText(p.icon,0,7);
+  if(pos===i){
+   ctx.beginPath();
+   ctx.arc(0,0,39,0,Math.PI*2);
+   ctx.strokeStyle="#fff";
+   ctx.lineWidth=4;
+   ctx.stroke();
+  }
+  ctx.fillStyle="#fff";
+  ctx.font="bold 13px system-ui";
+  ctx.shadowColor="#002735";
+  ctx.shadowBlur=5;
+  ctx.fillText(p.name,0,55);
+  ctx.restore();
+ });
+ ctx.fillStyle="#ffffff";
+ ctx.font="14px system-ui";
+ ctx.textAlign="center";
+ ctx.fillText("Explora las islas y descubre la secuencia",290,545);
+ requestAnimationFrame(draw);
+}
+function update(){
+ status.textContent="Marea "+tide.toUpperCase()+
+ " · Cambios "+changes+"/9 · Símbolos "+progress+"/3"+
+ " · Movimientos "+moves;
+ document.getElementById("tide").disabled=finished||changes>=9;
+}
+canvas.addEventListener("click",e=>{
+ if(finished)return;
+ const r=canvas.getBoundingClientRect();
+ const x=(e.clientX-r.left)*580/r.width;
+ const y=(e.clientY-r.top)*570/r.height;
+ const next=nodes.findIndex(p=>Math.hypot(x-p.x,y-p.y)<53);
+ if(next<0||next===pos)return;
+ if(!connected(pos,next)){
+  message.textContent="No hay un camino abierto hacia esa isla. Cambia la marea.";
+  return;
+ }
+ if(next===5&&progress<3){
+  message.textContent="El faro está sellado. Debes activar los tres símbolos.";
+  return;
+ }
+ pos=next;moves++;
+ if(pos===1){
+  inscription=true;
+  message.textContent="📜 Inscripción: La noche nace con la Luna; la Ola despierta el mar; la Estrella revela el camino.";
+ }else if([2,3,4].includes(pos)){
+  if(pos===solution[progress]){
+   progress++;
+   message.textContent="✨ Símbolo correcto. Has activado "+progress+" de 3.";
+  }else{
+   progress=0;
+   message.textContent="⚡ El santuario se ha reiniciado. Recuerda la inscripción de las ruinas.";
+  }
+ }else if(pos===5){
+  finished=true;
+  message.textContent="🏆 ¡Santuario resuelto! Has abierto el faro.";
+ }else{
+  message.textContent="Explora el archipiélago y encuentra los tres símbolos.";
+ }
+ update();
+});
+document.getElementById("tide").onclick=()=>{
+ if(finished||changes>=9)return;
+ tide=tide==="baja"?"alta":"baja";
+ changes++;
+ message.textContent="🌊 La marea ha cambiado. Observa los nuevos caminos.";
+ update();
+};
+document.getElementById("restart").onclick=()=>{
+ pos=0;tide="baja";changes=0;moves=0;progress=0;
+ finished=false;inscription=false;
+ message.textContent="Busca la inscripción de las ruinas para descubrir el orden.";
+ update();
+};
+document.getElementById("tutorial").onclick=()=>{
+ const help=document.getElementById("help");
+ help.hidden=!help.hidden;
+};
+message.textContent="Busca la inscripción de las ruinas para descubrir el orden.";
+update();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
