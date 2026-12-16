@@ -1,0 +1,2 @@
+self.addEventListener('push',event=>{let body='¿Te apetece un reto?';try{const p=event.data.json();if(['¿Has jugado hoy?','¿Te apetece un reto?','¿Una partida rápida?','¡Activa tu modo arcade!','¿Aceptas el desafío?','¡Vuelve a la aventura!'].includes(p.body))body=p.body}catch{}event.waitUntil(self.registration.showNotification('DuoSpark',{body,tag:'duospark-activity'}))});
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil(clients.openWindow('https://blueclouds-lab.github.io/DuoSpark/'))});
