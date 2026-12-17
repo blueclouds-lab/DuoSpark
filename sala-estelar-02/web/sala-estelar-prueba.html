@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070e20"><title>DuoSpark · Estelar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#163c58,#070e20 65%);color:#e4faff;font:16px system-ui;min-height:100dvh}main{max-width:640px;margin:auto;padding:20px 20px max(20px,env(safe-area-inset-bottom))}h1{text-align:center;color:#72e8ff;letter-spacing:2px;font-size:1.55rem}small{color:#a1c9da}input,textarea,button{font:inherit;border:1px solid #34718e;border-radius:12px;padding:12px;color:inherit;background:#10273d}input,textarea{width:100%;margin:6px 0}button{cursor:pointer;background:#075985}button:disabled{opacity:.5}section{border:1px solid #245675;border-radius:20px;padding:18px;background:#0b192c}#messages{height:42dvh;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}.msg{padding:10px;border-radius:12px;background:#1a3048;max-width:85%;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.mine{background:#075985;align-self:flex-end}.msg button{font-size:12px;padding:5px;margin:5px 5px 0 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#status{min-height:24px;color:#a6eaff}a{color:#72e8ff}[hidden]{display:none!important}.subtle{background:transparent;color:#a1c9da}#alerts{border-top:1px solid #245675;padding-top:12px;margin-top:12px}#alerts p{margin:6px 0}#mode{font-size:13px;color:#a1c9da}#older{margin-bottom:8px;font-size:13px;align-self:center}</style>
+</head><body><main>
+<a href="./">← DuoSpark</a><h1>✧ Sala Estelar</h1>
+<section id="entry">
+<label>Apodo<input id="nick" maxlength="30" autocomplete="off"></label>
+<label>Palabra clave<input id="key" type="password" maxlength="128" autocomplete="off"></label>
+<label><input style="width:auto" id="temp" type="checkbox"> Crear sala temporal (24 horas por mensaje)</label>
+<p class="row"><button id="create">Crear sala</button><button id="join">Entrar en la sala</button></p>
+<small>La clave se solicita en cada acceso. Conserva este navegador para mantener tus permisos de creador. Cualquiera que conozca la clave podrá entrar; elige una difícil de adivinar.</small>
+<p><button class="subtle" id="offAll">Desactivar todos los avisos de este dispositivo</button></p>
+</section>
+<section id="chat" hidden>
+<div class="row"><button id="leave">Bloquear sala</button><button id="clear" class="subtle" hidden>Vaciar conversación</button></div>
+<p id="mode"></p><button id="older" hidden>Cargar mensajes anteriores</button><div id="messages" role="log" aria-live="off"></div>
+<label><textarea id="body" maxlength="2000" rows="2" placeholder="Escribe un mensaje…"></textarea></label>
+<div class="row"><button id="send">Enviar</button><button class="subtle" id="cancel" hidden>Cancelar edición</button></div>
+<div id="alerts"><p id="pushStatus">Avisos: comprobando…</p>
+<div class="row"><button id="pushOn">Activar avisos</button><button class="subtle" id="pushOff" hidden>Desactivar avisos</button></div>
+<div id="confirmBox" hidden><label>Código de activación recibido en el dispositivo<input id="code" inputmode="numeric" maxlength="8" autocomplete="off"></label><button id="confirmPush">Confirmar</button></div>
+<small>Los avisos son frases de juego, nunca muestran mensajes ni apodos. La activación inicial usa un código. Se renuevan al acceder y caducan tras 90 días sin entrar.</small>
+</div></section><p id="status" role="status" aria-live="polite"></p>
+</main><script type="module">
+const base='https://duospark-sala-prueba.ra-dr.workers.dev',$=id=>document.getElementById(id);
+let token='',timer,epoch=0,busy=false,editing=null,loading=false,more=false,oldPages=0,sendId=null,sendDraft=null,publicKey=null,reg=null;
+const identity=()=>{let x=localStorage.getItem('ds-sala-identity');if(!/^[a-f0-9]{64}$/.test(x||'')){x=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');localStorage.setItem('ds-sala-identity',x)}return x};
+async function api(path,b={},t=token){
+  const r=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:JSON.stringify(b),cache:'no-store',keepalive:path==='/leave'});
+  const d=await r.json();if(!r.ok){if(r.status===401&&t&&t===token)lock();throw Error(d.error||'Error de conexión')}return d;
+}
+function say(s){$('status').textContent=s}
+function lock(){
+  const t=token;epoch++;token='';clearInterval(timer);$('chat').hidden=true;$('entry').hidden=false;$('messages').replaceChildren();$('body').value='';$('key').value='';$('code').value='';editing=null;sendId=null;sendDraft=null;oldPages=0;more=false;$('older').hidden=true;$('cancel').hidden=true;$('send').textContent='Enviar';$('confirmBox').hidden=true;$('clear').hidden=true;
+  if(t)api('/leave',{},t).catch(()=>{});
+}
+async function act(fn){if(busy)return;busy=true;try{await fn()}catch(e){if(!document.hidden)say(e.message)}finally{busy=false}}
+function cancelEdit(){editing=null;$('body').value='';$('send').textContent='Enviar';$('cancel').hidden=true}
+async function enter(path){
+  const n=++epoch;
+  const d=await api(path,{key:$('key').value,nick:$('nick').value,identity:identity(),temporary:$('temp').checked});
+  if(n!==epoch||document.hidden){api('/leave',{},d.token).catch(()=>{});return}
+  token=d.token;$('key').value='';$('entry').hidden=true;$('chat').hidden=false;$('clear').hidden=!d.owner;$('mode').textContent=d.temporary?'Mensajes visibles durante 24 horas':'Historial conservado';
+  $('pushStatus').textContent='Avisos: comprobando…';$('pushOn').disabled=true;$('pushOff').hidden=true;
+  say('Sala abierta');await refresh();if(n!==epoch)return;
+  timer=setInterval(()=>{if(!document.hidden)refresh()},5000);
+  await pushStatus().catch(()=>{if(n===epoch)$('pushStatus').textContent='No se pudo comprobar el estado de los avisos'});
+  // Do not block messaging while the service worker becomes ready.
+  preparePush().catch(()=>{if(n===epoch)$('pushStatus').textContent+=' · Activación no disponible desde este navegador.'});
+}
+async function refresh(force=false){
+  if(!token||loading)return;loading=true;const t=token;
+  try{
+    let d=await api('/list',{},t),messages=d.messages;
+    for(let i=0;i<oldPages&&d.more&&messages.length;i++){const m=messages[0];d=await api('/list',{beforeCreated:m.created,beforeId:m.id},t);messages=[...d.messages,...messages]}
+    if(t!==token)return;
+    const box=$('messages'),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<70,top=box.scrollTop,previousHeight=box.scrollHeight;
+    box.replaceChildren();more=d.more;$('older').hidden=!more;
+    for(const m of messages){
+      const el=document.createElement('div');el.className='msg'+(m.mine?' mine':'');
+      const name=document.createElement('small');name.textContent=m.nick+' · '+new Date(m.created).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(m.edited?' · editado':'');
+      const body=document.createElement('div');body.textContent=m.body;el.append(name,body);
+      if(m.mine){
+        for(const [label,fn] of [
+          ['Editar',()=>{editing=m.id;$('body').value=m.body;$('send').textContent='Guardar edición';$('cancel').hidden=false;$('body').focus()}],
+          ['Borrar',()=>act(async()=>{if(confirm('¿Eliminar este mensaje?')){await api('/delete',{id:m.id});if(editing===m.id)cancelEdit();await refresh()}})]
+        ]){const btn=document.createElement('button');btn.textContent=label;btn.onclick=fn;el.append(btn)}
+      }
+      box.append(el);
+    }
+    if(force)box.scrollTop=top+Math.max(0,box.scrollHeight-previousHeight);else if(bottom)box.scrollTop=box.scrollHeight;else box.scrollTop=top;
+  }catch(e){if(t===token)say(e.message)}finally{loading=false}
+}
+function keyBytes(s){const v=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(v+'='.repeat((4-v.length%4)%4)),c=>c.charCodeAt(0))}
+async function preparePush(){
+  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw Error('Avisos no disponibles');
+  const scope=new URL('./',location.href).href;
+  reg=await navigator.serviceWorker.getRegistration(scope);
+  if(reg&&(reg.scope!==scope||(reg.active&&new URL(reg.active.scriptURL).pathname!=='/DuoSpark/duospark-push-sw.js')))throw Error('Existe otro servicio de avisos; no se modificará.');
+  if(!reg)await navigator.serviceWorker.register('./duospark-push-sw.js',{scope:'./'});
+  reg=await navigator.serviceWorker.ready;
+  if(reg.scope!==scope||new URL(reg.active.scriptURL).pathname!=='/DuoSpark/duospark-push-sw.js')throw Error('No se pudo verificar el servicio de avisos.');
+  const r=await fetch(base+'/public-key',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.key)throw Error('Avisos no disponibles');
+  publicKey=keyBytes(d.key);if(token)$('pushOn').disabled=false;
+}
+async function pushStatus(){
+  const t=token,d=await api('/push/status',{},t);if(t!==token)return;
+  $('pushStatus').textContent=d.active?'Avisos activados en este dispositivo':'Avisos desactivados';$('pushOff').hidden=!d.active&&!d.pending;$('confirmBox').hidden=!d.pending;
+  $('pushOn').textContent=d.active?'Volver a activar avisos':'Activar avisos';
+}
+$('pushOn').onclick=()=>act(async()=>{
+  const t=token;if(!t||!reg||!publicKey)throw Error('Los avisos aún no están disponibles.');
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted')throw Error('Permite los avisos en los ajustes de tu dispositivo.');
+  if(t!==token)return;
+  let sub=await reg.pushManager.getSubscription();
+  if(sub&&sub.options?.applicationServerKey){const old=new Uint8Array(sub.options.applicationServerKey);if(old.length!==publicKey.length||old.some((v,i)=>v!==publicKey[i]))throw Error('El dispositivo utiliza otra clave de avisos. No se modificará su suscripción.')}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
+  if(t!==token)return;
+  await api('/push/start',{subscription:sub.toJSON()},t);
+  if(t!==token)return;
+  await pushStatus();say('Introduce las ocho cifras del aviso de activación.');
+});
+$('confirmPush').onclick=()=>act(async()=>{const t=token;await api('/push/confirm',{code:$('code').value.trim()},t);if(t!==token)return;$('code').value='';await pushStatus();say('Avisos activados.')});
+$('pushOff').onclick=()=>act(async()=>{await api('/push/off');await pushStatus();say('Avisos de esta sala desactivados.')});
+$('offAll').onclick=()=>act(async()=>{if(!confirm('¿Desactivar los avisos de todas las salas en este dispositivo? Los demás avisos de DuoSpark seguirán activos.'))return;await api('/push/off-all',{identity:identity()},'');say('Avisos de las salas desactivados.')});
+$('create').onclick=()=>act(()=>enter('/create'));$('join').onclick=()=>act(()=>enter('/join'));
+$('leave').onclick=()=>{lock();say('Sala bloqueada')};
+$('clear').onclick=()=>act(async()=>{if(confirm('¿Eliminar todos los mensajes para todos los participantes?')){await api('/clear');cancelEdit();oldPages=0;await refresh()}});
+$('older').onclick=()=>{if(more&&!loading){oldPages++;refresh(true)}};
+$('cancel').onclick=cancelEdit;
+$('send').onclick=()=>act(async()=>{
+  const t=token,body=$('body').value;
+  if(!body.trim())throw Error('Escribe un mensaje.');
+  if(editing)await api('/edit',{body,id:editing},t);
+  else{if(sendDraft!==body||!sendId){sendId=crypto.randomUUID();sendDraft=body}await api('/send',{body,id:sendId},t)}
+  if(t!==token)return;
+  sendId=null;sendDraft=null;cancelEdit();await refresh();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){lock();say('Sala bloqueada')}});
+window.addEventListener('pagehide',lock);
+window.addEventListener('pageshow',event=>{if(event.persisted)lock()});
+</script></body></html>
