@@ -1,0 +1,33 @@
+name = "duospark-sala-prueba"
+main = "worker.mjs"
+compatibility_date = "2026-12-15"
+preview_urls = false
+keep_vars = true
+
+[triggers]
+crons = ["0 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "duospark-sala-prueba"
+database_id = "REEMPLAZAR_ID"
+
+[[ratelimits]]
+name = "ENTRY_LIMIT"
+namespace_id = "802"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "CHAT_LIMIT"
+namespace_id = "803"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "PUSH_LIMIT"
+namespace_id = "804"
+simple = { limit = 3, period = 60 }
+
+[[ratelimits]]
+name = "SEND_LIMIT"
+namespace_id = "805"
+simple = { limit = 20, period = 60 }
