@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY, keyhash TEXT UNIQUE NOT NULL, ownerhash TEXT NOT NULL, temporary INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, room TEXT NOT NULL, actor TEXT NOT NULL, nick TEXT NOT NULL, owner INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY, room TEXT NOT NULL, actor TEXT NOT NULL, nick TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, edited INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS message_room ON messages(room,created);
+CREATE TABLE IF NOT EXISTS room_push(room TEXT NOT NULL, actor TEXT NOT NULL, endpoint TEXT NOT NULL, subscription TEXT NOT NULL, expires INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(room,endpoint));
+CREATE INDEX IF NOT EXISTS room_push_actor ON room_push(actor,room);
+CREATE INDEX IF NOT EXISTS room_push_expiry ON room_push(expires);
+CREATE TABLE IF NOT EXISTS room_push_pending(room TEXT NOT NULL, actor TEXT NOT NULL, endpoint TEXT NOT NULL, subscription TEXT NOT NULL, codehash TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(room,actor));
+CREATE INDEX IF NOT EXISTS room_push_pending_actor ON room_push_pending(actor);
