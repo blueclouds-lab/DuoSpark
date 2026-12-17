@@ -2,7 +2,7 @@
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070e20"><title>DuoSpark · Estelar</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#163c58,#070e20 65%);color:#e4faff;font:16px system-ui;min-height:100dvh}main{max-width:640px;margin:auto;padding:20px 20px max(20px,env(safe-area-inset-bottom))}h1{text-align:center;color:#72e8ff;letter-spacing:2px;font-size:1.55rem}small{color:#a1c9da}input,textarea,button{font:inherit;border:1px solid #34718e;border-radius:12px;padding:12px;color:inherit;background:#10273d}input,textarea{width:100%;margin:6px 0}button{cursor:pointer;background:#075985}button:disabled{opacity:.5}section{border:1px solid #245675;border-radius:20px;padding:18px;background:#0b192c}#messages{height:42dvh;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}.msg{padding:10px;border-radius:12px;background:#1a3048;max-width:85%;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.mine{background:#075985;align-self:flex-end}.msg button{font-size:12px;padding:5px;margin:5px 5px 0 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#status{min-height:24px;color:#a6eaff}a{color:#72e8ff}[hidden]{display:none!important}.subtle{background:transparent;color:#a1c9da}#alerts,.entry-alerts{border:1px solid #245675;border-radius:12px;padding:10px 12px;margin:10px 0;background:#10273d}#alerts summary,.entry-alerts summary{cursor:pointer;font-weight:600;color:#b9ebfa}#alerts[open] summary,.entry-alerts[open] summary{margin-bottom:10px}#alerts .row{margin-bottom:8px}#alerts small,.entry-alerts small{display:block;line-height:1.45}#alerts[data-state="active"] summary{color:#7ee1ba}#alerts[data-state="pending"] summary{color:#ffe0a6}.entry-tip{margin:14px 0 8px;color:#a1c9da;font-size:14px;line-height:1.45}#mode{font-size:13px;color:#a1c9da}#older{margin-bottom:8px;font-size:13px;align-self:center}</style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#163c58,#070e20 65%);color:#e4faff;font:16px system-ui;min-height:100dvh}main{max-width:640px;margin:auto;padding:20px 20px max(20px,env(safe-area-inset-bottom))}h1{text-align:center;color:#72e8ff;letter-spacing:2px;font-size:1.55rem}small{color:#a1c9da}input,textarea,button{font:inherit;border:1px solid #34718e;border-radius:12px;padding:12px;color:inherit;background:#10273d}input,textarea{width:100%;margin:6px 0}button{cursor:pointer;background:#075985}button:disabled{opacity:.5}section{border:1px solid #245675;border-radius:20px;padding:18px;background:#0b192c}#messages{height:42dvh;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}.msg{padding:10px;border-radius:12px;background:#1a3048;max-width:85%;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.mine{background:#075985;align-self:flex-end}.msg button{font-size:12px;padding:5px;margin:5px 5px 0 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#status{min-height:24px;color:#a6eaff}a{color:#72e8ff}[hidden]{display:none!important}.subtle{background:transparent;color:#a1c9da}#alerts,.entry-alerts{border:1px solid #245675;border-radius:12px;padding:10px 12px;margin:10px 0;background:#10273d}#alerts summary,.entry-alerts summary{cursor:pointer;font-weight:600;color:#b9ebfa}#alerts[open] summary,.entry-alerts[open] summary{margin-bottom:10px}#alerts .row{margin-bottom:8px}#alerts small,.entry-alerts small{display:block;line-height:1.45}#alerts[data-state="active"] summary{color:#7ee1ba}#alerts[data-state="pending"] summary{color:#ffe0a6}.entry-tip{margin:14px 0 8px;color:#a1c9da;font-size:14px;line-height:1.45}#mode{font-size:13px;color:#a1c9da}#older{margin-bottom:8px;font-size:13px;align-self:center}#searchPanel{border:1px solid #245675;border-radius:12px;padding:10px 12px;margin:10px 0;background:#10273d}#searchPanel summary{cursor:pointer;font-weight:600;color:#b9ebfa}#searchPanel[open] summary{margin-bottom:8px}#searchPanel label,#searchInfo{font-size:14px;color:#a1c9da}#searchInfo{margin:6px 0;line-height:1.45}#clearSearch{font-size:13px;padding:8px 12px}</style>
 </head><body><main>
 <a href="./">← DuoSpark</a><h1>✧ Sala Estelar</h1>
 <section id="entry">
@@ -22,6 +22,7 @@
 <div id="confirmBox" hidden><label>Código de activación recibido en el dispositivo<input id="code" inputmode="numeric" maxlength="8" autocomplete="off"></label><button id="confirmPush">Confirmar</button></div>
 <small>Los avisos son frases de juego, nunca muestran mensajes ni apodos. La activación inicial usa un código. Se renuevan al acceder y caducan tras 90 días sin entrar.</small>
 </details>
+<details id="searchPanel"><summary>Buscar mensajes</summary><label>Texto o apodo<input id="messageSearch" type="search" placeholder="Buscar en la conversación…" maxlength="200" autocomplete="off"></label><p id="searchInfo" role="status" aria-live="polite">Busca entre los mensajes cargados.</p><button id="clearSearch" class="subtle" type="button" hidden>Limpiar búsqueda</button></details>
 <button id="older" hidden>Cargar mensajes anteriores</button><div id="messages" role="log" aria-live="off"></div>
 <label><textarea id="body" maxlength="2000" rows="2" placeholder="Escribe un mensaje…"></textarea></label>
 <div class="row"><button id="send">Enviar</button><button class="subtle" id="cancel" hidden>Cancelar edición</button></div>
@@ -35,8 +36,25 @@ async function api(path,b={},t=token){
   const d=await r.json();if(!r.ok){if(r.status===401&&t&&t===token)lock();throw Error(d.error||'Error de conexión')}return d;
 }
 function say(s){$('status').textContent=s}
+const searchText=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
+function applySearch(resetScroll=false){
+  const box=$('messages'),raw=$('messageSearch').value,query=searchText(raw.trim());
+  let matches=0;
+  for(const el of box.children){
+    el.hidden=!!query&&!searchText(el.firstElementChild.textContent+' '+el.children[1].textContent).includes(query);
+    if(!el.hidden)matches++;
+  }
+  $('clearSearch').hidden=!raw;
+  const info=query?(matches===0?'Sin coincidencias':matches===1?'1 coincidencia':matches+' coincidencias')+' en los '+box.children.length+' mensajes cargados.':'Busca entre los mensajes cargados.';
+  const hint=info+(more?' Carga mensajes anteriores para ampliar la búsqueda.':'');
+  if($('searchInfo').textContent!==hint)$('searchInfo').textContent=hint;
+  if(resetScroll)box.scrollTop=query?0:box.scrollHeight;
+}
+function resetSearch(){
+  $('messageSearch').value='';applySearch(true);
+}
 function lock(){
-  const t=token;epoch++;token='';clearInterval(timer);$('chat').hidden=true;$('entry').hidden=false;$('messages').replaceChildren();$('body').value='';$('key').value='';$('code').value='';editing=null;sendId=null;sendDraft=null;oldPages=0;more=false;$('older').hidden=true;$('cancel').hidden=true;$('send').textContent='Enviar';$('confirmBox').hidden=true;$('clear').hidden=true;
+  const t=token;epoch++;token='';clearInterval(timer);$('chat').hidden=true;$('entry').hidden=false;$('messages').replaceChildren();$('body').value='';$('key').value='';$('code').value='';editing=null;sendId=null;sendDraft=null;oldPages=0;more=false;$('older').hidden=true;$('searchPanel').open=false;resetSearch();$('cancel').hidden=true;$('send').textContent='Enviar';$('confirmBox').hidden=true;$('clear').hidden=true;
   if(t)api('/leave',{},t).catch(()=>{});
 }
 async function act(fn){if(busy)return;busy=true;try{await fn()}catch(e){if(!document.hidden)say(e.message)}finally{busy=false}}
@@ -73,6 +91,7 @@ async function refresh(force=false){
       }
       box.append(el);
     }
+    applySearch();
     if(force)box.scrollTop=top+Math.max(0,box.scrollHeight-previousHeight);else if(bottom)box.scrollTop=box.scrollHeight;else box.scrollTop=top;
   }catch(e){if(t===token)say(e.message)}finally{loading=false}
 }
@@ -112,6 +131,9 @@ $('offAll').onclick=()=>act(async()=>{if(!confirm('¿Desactivar los avisos de to
 $('create').onclick=()=>act(()=>enter('/create'));$('join').onclick=()=>act(()=>enter('/join'));
 $('leave').onclick=()=>{lock();say('Sala bloqueada')};
 $('clear').onclick=()=>act(async()=>{if(confirm('¿Eliminar todos los mensajes para todos los participantes?')){await api('/clear');cancelEdit();oldPages=0;await refresh()}});
+$('messageSearch').addEventListener('input',()=>applySearch(true));
+$('clearSearch').onclick=()=>{resetSearch();$('messageSearch').focus()};
+$('searchPanel').addEventListener('toggle',()=>{if(!$('searchPanel').open&&$('messageSearch').value)resetSearch()});
 $('older').onclick=()=>{if(more&&!loading){oldPages++;refresh(true)}};
 $('cancel').onclick=cancelEdit;
 $('send').onclick=()=>act(async()=>{
