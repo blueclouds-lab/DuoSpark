@@ -2,7 +2,7 @@
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070e20"><title>DuoSpark · Estelar</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#163c58,#070e20 65%);color:#e4faff;font:16px system-ui;min-height:100dvh}main{max-width:640px;margin:auto;padding:20px 20px max(20px,env(safe-area-inset-bottom))}h1{text-align:center;color:#72e8ff;letter-spacing:2px;font-size:1.55rem}small{color:#a1c9da}input,textarea,button{font:inherit;border:1px solid #34718e;border-radius:12px;padding:12px;color:inherit;background:#10273d}input,textarea{width:100%;margin:6px 0}button{cursor:pointer;background:#075985}button:disabled{opacity:.5}section{border:1px solid #245675;border-radius:20px;padding:18px;background:#0b192c}#messages{height:42dvh;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}.msg{padding:10px;border-radius:12px;background:#1a3048;max-width:85%;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.mine{background:#075985;align-self:flex-end}.msg button{font-size:12px;padding:5px;margin:5px 5px 0 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#status{min-height:24px;color:#a6eaff}a{color:#72e8ff}[hidden]{display:none!important}.subtle{background:transparent;color:#a1c9da}#alerts{border-top:1px solid #245675;padding-top:12px;margin-top:12px}#alerts p{margin:6px 0}#mode{font-size:13px;color:#a1c9da}#older{margin-bottom:8px;font-size:13px;align-self:center}</style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#163c58,#070e20 65%);color:#e4faff;font:16px system-ui;min-height:100dvh}main{max-width:640px;margin:auto;padding:20px 20px max(20px,env(safe-area-inset-bottom))}h1{text-align:center;color:#72e8ff;letter-spacing:2px;font-size:1.55rem}small{color:#a1c9da}input,textarea,button{font:inherit;border:1px solid #34718e;border-radius:12px;padding:12px;color:inherit;background:#10273d}input,textarea{width:100%;margin:6px 0}button{cursor:pointer;background:#075985}button:disabled{opacity:.5}section{border:1px solid #245675;border-radius:20px;padding:18px;background:#0b192c}#messages{height:42dvh;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}.msg{padding:10px;border-radius:12px;background:#1a3048;max-width:85%;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}.mine{background:#075985;align-self:flex-end}.msg button{font-size:12px;padding:5px;margin:5px 5px 0 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#status{min-height:24px;color:#a6eaff}a{color:#72e8ff}[hidden]{display:none!important}.subtle{background:transparent;color:#a1c9da}#alerts,.entry-alerts{border:1px solid #245675;border-radius:12px;padding:10px 12px;margin:10px 0;background:#10273d}#alerts summary,.entry-alerts summary{cursor:pointer;font-weight:600;color:#b9ebfa}#alerts[open] summary,.entry-alerts[open] summary{margin-bottom:10px}#alerts .row{margin-bottom:8px}#alerts small,.entry-alerts small{display:block;line-height:1.45}#alerts[data-state="active"] summary{color:#7ee1ba}#alerts[data-state="pending"] summary{color:#ffe0a6}.entry-tip{margin:14px 0 8px;color:#a1c9da;font-size:14px;line-height:1.45}#mode{font-size:13px;color:#a1c9da}#older{margin-bottom:8px;font-size:13px;align-self:center}</style>
 </head><body><main>
 <a href="./">← DuoSpark</a><h1>✧ Sala Estelar</h1>
 <section id="entry">
@@ -11,18 +11,21 @@
 <label><input style="width:auto" id="temp" type="checkbox"> Crear sala temporal (24 horas por mensaje)</label>
 <p class="row"><button id="create">Crear sala</button><button id="join">Entrar en la sala</button></p>
 <small>La clave se solicita en cada acceso. Conserva este navegador para mantener tus permisos de creador. Cualquiera que conozca la clave podrá entrar; elige una difícil de adivinar.</small>
-<p><button class="subtle" id="offAll">Desactivar todos los avisos de este dispositivo</button></p>
+<p class="entry-tip">Los avisos se activan al entrar en cada sala.</p>
+<details class="entry-alerts"><summary>Gestionar avisos de las salas</summary><small>Si alguna vez activaste avisos y quieres dejar de recibirlos, puedes desactivar los de todas las salas de este dispositivo. Los demás avisos de DuoSpark seguirán activos.</small><button class="subtle" id="offAll" type="button" style="margin-top:10px">Desactivar avisos de todas las salas</button></details>
 </section>
 <section id="chat" hidden>
 <div class="row"><button id="leave">Bloquear sala</button><button id="clear" class="subtle" hidden>Vaciar conversación</button></div>
-<p id="mode"></p><button id="older" hidden>Cargar mensajes anteriores</button><div id="messages" role="log" aria-live="off"></div>
-<label><textarea id="body" maxlength="2000" rows="2" placeholder="Escribe un mensaje…"></textarea></label>
-<div class="row"><button id="send">Enviar</button><button class="subtle" id="cancel" hidden>Cancelar edición</button></div>
-<div id="alerts"><p id="pushStatus">Avisos: comprobando…</p>
-<div class="row"><button id="pushOn">Activar avisos</button><button class="subtle" id="pushOff" hidden>Desactivar avisos</button></div>
+<p id="mode"></p>
+<details id="alerts" data-state="checking"><summary id="pushStatus" role="status" aria-live="polite">Avisos de esta sala: comprobando…</summary>
+<div class="row"><button id="pushOn" disabled>Activar avisos</button><button class="subtle" id="pushOff" hidden>Desactivar avisos</button></div>
 <div id="confirmBox" hidden><label>Código de activación recibido en el dispositivo<input id="code" inputmode="numeric" maxlength="8" autocomplete="off"></label><button id="confirmPush">Confirmar</button></div>
 <small>Los avisos son frases de juego, nunca muestran mensajes ni apodos. La activación inicial usa un código. Se renuevan al acceder y caducan tras 90 días sin entrar.</small>
-</div></section><p id="status" role="status" aria-live="polite"></p>
+</details>
+<button id="older" hidden>Cargar mensajes anteriores</button><div id="messages" role="log" aria-live="off"></div>
+<label><textarea id="body" maxlength="2000" rows="2" placeholder="Escribe un mensaje…"></textarea></label>
+<div class="row"><button id="send">Enviar</button><button class="subtle" id="cancel" hidden>Cancelar edición</button></div>
+</section><p id="status" role="status" aria-live="polite"></p>
 </main><script type="module">
 const base='https://duospark-sala-prueba.ra-dr.workers.dev',$=id=>document.getElementById(id);
 let token='',timer,epoch=0,busy=false,editing=null,loading=false,more=false,oldPages=0,sendId=null,sendDraft=null,publicKey=null,reg=null;
@@ -43,7 +46,7 @@ async function enter(path){
   const d=await api(path,{key:$('key').value,nick:$('nick').value,identity:identity(),temporary:$('temp').checked});
   if(n!==epoch||document.hidden){api('/leave',{},d.token).catch(()=>{});return}
   token=d.token;$('key').value='';$('entry').hidden=true;$('chat').hidden=false;$('clear').hidden=!d.owner;$('mode').textContent=d.temporary?'Mensajes visibles durante 24 horas':'Historial conservado';
-  $('pushStatus').textContent='Avisos: comprobando…';$('pushOn').disabled=true;$('pushOff').hidden=true;
+  $('pushStatus').textContent='Avisos de esta sala: comprobando…';$('alerts').open=false;$('alerts').dataset.state='checking';$('pushOn').disabled=true;$('pushOff').hidden=true;
   say('Sala abierta');await refresh();if(n!==epoch)return;
   timer=setInterval(()=>{if(!document.hidden)refresh()},5000);
   await pushStatus().catch(()=>{if(n===epoch)$('pushStatus').textContent='No se pudo comprobar el estado de los avisos'});
@@ -87,7 +90,7 @@ async function preparePush(){
 }
 async function pushStatus(){
   const t=token,d=await api('/push/status',{},t);if(t!==token)return;
-  $('pushStatus').textContent=d.active?'Avisos activados en este dispositivo':'Avisos desactivados';$('pushOff').hidden=!d.active&&!d.pending;$('confirmBox').hidden=!d.pending;
+  $('pushStatus').textContent=d.pending?(d.active?'Avisos de esta sala: activados · código pendiente':'Avisos de esta sala: código pendiente'):(d.active?'Avisos de esta sala: activados':'Avisos de esta sala: desactivados');$('alerts').dataset.state=d.pending?'pending':(d.active?'active':'inactive');$('alerts').open=!d.active||d.pending;$('pushOff').hidden=!d.active&&!d.pending;$('confirmBox').hidden=!d.pending;
   $('pushOn').textContent=d.active?'Volver a activar avisos':'Activar avisos';
 }
 $('pushOn').onclick=()=>act(async()=>{
